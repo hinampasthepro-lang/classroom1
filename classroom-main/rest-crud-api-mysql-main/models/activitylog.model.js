@@ -15,6 +15,8 @@ function model(sequelize) {
         actionType: { type: DataTypes.STRING, allowNull : false},
         actionDetails:{type: DataTypes.TEXT, allowNull: true},
         timestamp: {type: DataTypes.DATE, defaultValue: DataTypes.NOW},
+        ipAddress: { type: DataTypes.STRING, allowNull: false },
+        browserInfo: { type: DataTypes.STRING, allowNull: false },
     };
     const options = {
         timestamp: false

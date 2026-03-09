@@ -35,6 +35,7 @@ async function update(id, params) {
 
     // Fetch the user with password hash
     const user = await db.User.scope('withHash').findByPk(id);
+    if (!user) throw 'User not found';
 
     if (!user) {
         throw 'User not found';
@@ -67,6 +68,7 @@ async function update(id, params) {
 
     // Apply other updates from params
     Object.assign(user, updateFields);
+    await user.save();
 
     // Save the user
     await user.save();
@@ -79,16 +81,35 @@ async function update(id, params) {
         },
         timestamp: new Date().toISOString()
     });
+
 }
 
 
-async function _delete(id) {
+function _delete(req, res, next) {
+    userService.delete(req.params.id)
+        .then(() => {
+            res.json({ message: 'User deleted' });
+            ActivityLog.create({
+                userId: req.params.id,
+                actionType: 'DELETE',
+                actionDetails: 'Deleted user account',
+                ipAddress: req.ip,
+                browserInfo: req.headers['user-agent']
+            });
+        })
+        .catch(next);
+}
+
+
+async function _delete(id, req) {
     const user = await getUser(id);
     await user.destroy();
-}
 
-async function getUser(id) {
-    const user = await db.User.findByPk(id);
-    if (!user) throw 'User not found';
-    return user;
+    await db.ActivityLog.create({
+        userId: id,
+        actionType: 'DELETE',
+        actionDetails: 'Deleted user account',
+        ipAddress: req.ip,
+        browserInfo: req.headers['user-agent']
+    });
 }
